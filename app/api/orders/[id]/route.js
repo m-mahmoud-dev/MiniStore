@@ -1,7 +1,11 @@
 import dbConnect from "@/lib/db";
+import { rejectNonAdmin } from "@/lib/adminAuth";
 import Order from "@/models/Order";
 
 export async function PUT(request, { params }) {
+  const rejected = await rejectNonAdmin();
+  if (rejected) return rejected;
+
   try {
     await dbConnect();
 
@@ -38,6 +42,9 @@ export async function PUT(request, { params }) {
 }
 
 export async function GET(request, { params }) {
+  const rejected = await rejectNonAdmin();
+  if (rejected) return rejected;
+
   try {
     await dbConnect();
 

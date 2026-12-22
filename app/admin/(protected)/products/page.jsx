@@ -23,7 +23,7 @@ export default function AdminProducts() {
   const [form, setForm] = useState({ ...initialForm });
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  let editingId = null;
+  const [editingId, setEditingId] = useState(null);
 
   const fetchProducts = async () => {
     try {
@@ -112,7 +112,7 @@ export default function AdminProducts() {
 
   const handleEdit = (product) => {
     setEditing(true);
-    editingId = product._id;
+    setEditingId(product._id);
     setForm({
       name: product.name,
       description: product.description,

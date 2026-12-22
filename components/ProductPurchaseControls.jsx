@@ -9,7 +9,7 @@ export function ProductPurchaseControls({ product }) {
   const [quantity, setQuantity] = React.useState(1);
 
   const handleAddToCart = () => {
-    addItem({ ...product, quantity });
+    addItem(product, quantity);
   };
 
   return (

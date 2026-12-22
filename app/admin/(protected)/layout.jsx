@@ -1,14 +1,8 @@
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/adminAuth";
+import { isAdmin } from "@/lib/adminAuth";
 
-export default function AdminLayout({ children }) {
-  // Skip auth redirect during static build prerendering.
-  // Auth is enforced at request time via cookies().
-  if (process.env.NEXT_PHASE === "phase-production-build") {
-    return <>{children}</>;
-  }
-
-  if (!requireAdmin()) {
+export default async function AdminLayout({ children }) {
+  if (!(await isAdmin())) {
     redirect("/admin/login");
   }
 

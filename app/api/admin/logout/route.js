@@ -1,15 +1,10 @@
 import { cookies } from "next/headers";
 import { ADMIN_SESSION_COOKIE } from "@/lib/adminAuth";
 
-export async function POST(request) {
-  const cookieStore = cookies();
-  cookieStore.set(ADMIN_SESSION_COOKIE, "", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+export async function POST() {
+  const cookieStore = await cookies();
+  cookieStore.delete(ADMIN_SESSION_COOKIE);
 
-  return Response.json({ success: true });
+  // Submitted by a plain form, so send the browser to a page. 303 turns the POST into a GET.
+  return new Response(null, { status: 303, headers: { Location: "/admin/login" } });
 }

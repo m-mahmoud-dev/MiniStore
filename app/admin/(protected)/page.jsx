@@ -1,10 +1,10 @@
+import { getAdminStats } from "@/lib/adminStats";
+
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
-  const res = await fetch("/api/admin/stats", { cache: "no-store" });
-  const data = await res.json();
-
-  const { totalProducts, totalOrders, totalRevenue, recentOrders } = data;
+  const { totalProducts, totalOrders, totalRevenue, recentOrders } =
+    await getAdminStats();
 
   const statCards = [
     {

@@ -10,7 +10,7 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 
-dotenv.config();
+dotenv.config({ path: ".env.local" });
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

@@ -1,4 +1,6 @@
+import mongoose from "mongoose";
 import dbConnect from "@/lib/db";
+import { rejectNonAdmin } from "@/lib/adminAuth";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 
@@ -9,67 +11,90 @@ function generateOrderNumber() {
   return `${prefix}-${timestamp}-${random}`;
 }
 
+/** Puts reserved stock back when an order can't be completed. */
+async function releaseStock(lines) {
+  for (const line of lines) {
+    await Product.findByIdAndUpdate(line.product, {
+      $inc: { stock: line.quantity },
+    });
+  }
+}
+
 export async function POST(request) {
+  const reserved = [];
+
   try {
     await dbConnect();
-    const body = await request.json();
+    const { customerName, email, phone, address, items } = await request.json();
 
-    const {
-      customerName,
-      email,
-      phone,
-      address,
-      items,
-      totalAmount,
-    } = body;
-
-    if (!customerName || !email || !phone || !address || !items || items.length === 0) {
+    if (!customerName || !email || !phone || !address || !Array.isArray(items) || items.length === 0) {
       return Response.json(
         { error: "All order fields are required" },
         { status: 400 }
       );
     }
 
-    // Verify stock availability for each item
-    for (const item of items) {
-      const product = await Product.findById(item.product);
-      if (!product) {
-        return Response.json(
-          { error: `Product ${item.name} not found` },
-          { status: 400 }
-        );
-      }
-      if (product.stock < item.quantity) {
-        return Response.json(
-          { error: `Not enough stock for ${item.name}` },
-          { status: 400 }
-        );
-      }
+    const validItems = items.every(
+      (item) =>
+        mongoose.isValidObjectId(item?.product) &&
+        Number.isInteger(item.quantity) &&
+        item.quantity > 0
+    );
+    if (!validItems) {
+      return Response.json({ error: "Invalid order items" }, { status: 400 });
     }
 
-    // Decrement stock
+    // Names and prices come from the database, never from the browser.
+    // The stock check is part of the update, so two customers can't both
+    // buy the last item.
     for (const item of items) {
-      await Product.findByIdAndUpdate(item.product, {
-        $inc: { stock: -item.quantity },
+      const product = await Product.findOneAndUpdate(
+        { _id: item.product, stock: { $gte: item.quantity } },
+        { $inc: { stock: -item.quantity } }
+      ).lean();
+
+      if (!product) {
+        const existing = await Product.findById(item.product).lean();
+        await releaseStock(reserved);
+        reserved.length = 0;
+        return Response.json(
+          {
+            error: existing
+              ? `Not enough stock for ${existing.name}`
+              : "A product in your cart is no longer available",
+          },
+          { status: 400 }
+        );
+      }
+
+      reserved.push({
+        product: product._id,
+        name: product.name,
+        image: product.image,
+        price: product.price,
+        quantity: item.quantity,
       });
     }
 
-    const orderNumber = generateOrderNumber();
+    const total = reserved.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
     const order = await Order.create({
-      orderNumber,
+      orderNumber: generateOrderNumber(),
       customerName,
       email,
       phone,
       address,
-      items,
-      totalAmount,
+      items: reserved,
+      totalAmount: Math.round(total * 100) / 100,
       status: "Pending",
     });
 
     return Response.json({ order }, { status: 201 });
   } catch (error) {
     console.error("Error creating order:", error);
+    await releaseStock(reserved).catch((releaseError) =>
+      console.error("Error releasing stock:", releaseError)
+    );
     return Response.json(
       { error: "Failed to place order" },
       { status: 500 }
@@ -77,7 +102,10 @@ export async function POST(request) {
   }
 }
 
-export async function GET(request) {
+export async function GET() {
+  const rejected = await rejectNonAdmin();
+  if (rejected) return rejected;
+
   try {
     await dbConnect();
 

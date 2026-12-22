@@ -1,4 +1,5 @@
 import dbConnect from "@/lib/db";
+import { rejectNonAdmin } from "@/lib/adminAuth";
 import Product from "@/models/Product";
 
 export async function GET(request, { params }) {
@@ -24,6 +25,9 @@ export async function GET(request, { params }) {
 }
 
 export async function PUT(request, { params }) {
+  const rejected = await rejectNonAdmin();
+  if (rejected) return rejected;
+
   try {
     await dbConnect();
 
@@ -56,6 +60,9 @@ export async function PUT(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  const rejected = await rejectNonAdmin();
+  if (rejected) return rejected;
+
   try {
     await dbConnect();
 

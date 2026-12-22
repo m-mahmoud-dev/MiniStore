@@ -1,13 +1,12 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
 
 const CART_STORAGE_KEY = "ministore_cart";
 
 export const CartContext = createContext(null);
 
 function loadCart() {
-  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
@@ -20,50 +19,59 @@ function loadCart() {
 }
 
 export function CartProvider({ children }) {
-  const [items, setItems] = useState(() => loadCart());
+  const [items, setItems] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
-  const saveCart = useCallback((nextItems) => {
-    setItems(nextItems);
+  // The server can't see localStorage, so the first render is an empty cart
+  // on both sides and the saved cart is read just after it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems(loadCart());
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
     try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(nextItems));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
     } catch (error) {
       console.error("Failed to save cart to localStorage", error);
     }
-  }, []);
+  }, [items, loaded]);
 
-  const addItem = useCallback((product) => {
-    saveCart((current) => {
+  const addItem = useCallback((product, quantity = 1) => {
+    setItems((current) => {
       const existing = current.find((item) => item._id === product._id);
       if (existing) {
         return current.map((item) =>
           item._id === product._id
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       }
-      return [...current, { ...product, quantity: 1 }];
+      return [...current, { ...product, quantity }];
     });
-  }, [saveCart]);
+  }, []);
 
   const removeItem = useCallback((productId) => {
-    saveCart((current) => current.filter((item) => item._id !== productId));
-  }, [saveCart]);
+    setItems((current) => current.filter((item) => item._id !== productId));
+  }, []);
 
   const updateQuantity = useCallback((productId, quantity) => {
     if (quantity < 1) {
       removeItem(productId);
       return;
     }
-    saveCart((current) =>
+    setItems((current) =>
       current.map((item) =>
         item._id === productId ? { ...item, quantity } : item
       )
     );
-  }, [saveCart, removeItem]);
+  }, [removeItem]);
 
   const clearCart = useCallback(() => {
-    saveCart([]);
-  }, [saveCart]);
+    setItems([]);
+  }, []);
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const subtotal = items.reduce(

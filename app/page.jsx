@@ -2,17 +2,21 @@ import Link from "next/link";
 import Image from "next/image";
 import dbConnect from "@/lib/db";
 import Product from "@/models/Product";
+import { serialize } from "@/lib/serialize";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ProductCard } from "@/components/ProductCard";
 import { ArrowRight } from "lucide-react";
 
+// Stock and prices change, so read them on each request instead of at build time.
+export const dynamic = "force-dynamic";
+
 async function getFeaturedProducts() {
   try {
     await dbConnect();
-    return await Product.find({ featured: true })
+    return serialize(await Product.find({ featured: true })
       .sort({ createdAt: -1 })
       .limit(4)
-      .lean();
+      .lean());
   } catch (error) {
     console.error("Failed to load featured products", error);
     return [];
@@ -22,7 +26,9 @@ async function getFeaturedProducts() {
 async function getLatestProducts() {
   try {
     await dbConnect();
-    return await Product.find().sort({ createdAt: -1 }).limit(8).lean();
+    return serialize(
+      await Product.find().sort({ createdAt: -1 }).limit(8).lean()
+    );
   } catch (error) {
     console.error("Failed to load latest products", error);
     return [];

@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import dbConnect from "@/lib/db";
 import Product from "@/models/Product";
+import { serialize } from "@/lib/serialize";
 import { ChevronLeft, Mail, Phone, MapPin, Clock } from "lucide-react";
 import { ProductPurchaseControls } from "@/components/ProductPurchaseControls";
 import { ProductCard } from "@/components/ProductCard";
@@ -9,7 +10,7 @@ import { ProductCard } from "@/components/ProductCard";
 async function getProduct(id) {
   try {
     await dbConnect();
-    return await Product.findById(id).lean();
+    return serialize(await Product.findById(id).lean());
   } catch (error) {
     console.error("Failed to load product", error);
     return null;
@@ -19,10 +20,9 @@ async function getProduct(id) {
 async function getRelatedProducts(category, excludeId) {
   try {
     await dbConnect();
-    return await Product.find({
-      category,
-      _id: { $ne: excludeId },
-    }).limit(4).lean();
+    return serialize(
+      await Product.find({ category, _id: { $ne: excludeId } }).limit(4).lean()
+    );
   } catch (error) {
     console.error("Failed to load related products", error);
     return [];
@@ -30,7 +30,7 @@ async function getRelatedProducts(category, excludeId) {
 }
 
 export default async function ProductDetailsPage({ params }) {
-  const { id } = await params;
+  const { slug: id } = await params;
 
   let product;
   try {

@@ -161,8 +161,8 @@ npm run dev
 
 > ⚠️ **Admin authentication limitations (development only):**
 > - Uses a single shared password from `ADMIN_PASSWORD`.
-> - Session is stored in a simple cookie (not JWT).
-> - No password hashing, rate limiting, or role-based access.
+> - The session cookie is signed and lasts 24 hours. The admin API routes check it.
+> - No user accounts, rate limiting, or role-based access.
 > - **Do not expose admin credentials in client-side code.** The password is checked server-side only.
 > - Replace with a proper authentication system (e.g., NextAuth.js / Clerk) before production.
 
@@ -202,14 +202,15 @@ ministore/
 │   │       └── stats/
 │   │           └── route.js  # Dashboard stats
 │   └── admin/
-│       ├── layout.jsx        # Admin layout + auth guard
 │       ├── login/
-│       │   └── page.jsx      # Admin login
-│       ├── page.jsx          # Dashboard stats
-│       ├── orders/
-│       │   └── page.jsx      # Order management
-│       └── products/
-│           └── page.jsx      # Product management (add/edit/delete)
+│       │   └── page.jsx      # Admin login (outside the guard)
+│       └── (protected)/
+│           ├── layout.jsx    # Admin layout + auth guard
+│           ├── page.jsx      # Dashboard stats
+│           ├── orders/
+│           │   └── page.jsx  # Order management
+│           └── products/
+│               └── page.jsx  # Product management (add/edit/delete)
 ├── components/               # Reusable UI components
 │   ├── Navbar.jsx
 │   ├── Footer.jsx
@@ -220,6 +221,8 @@ ministore/
 │   └── CartContext.jsx       # Cart state + localStorage persistence
 ├── lib/                      # Utilities
 │   ├── db.js                 # Reusable MongoDB connection
+│   ├── adminStats.js         # Dashboard numbers
+│   ├── serialize.js          # Plain data for Client Components
 │   └── adminAuth.js          # Simple admin auth (dev only)
 ├── models/                   # Mongoose models
 │   ├── Product.js

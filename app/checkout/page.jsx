@@ -6,7 +6,7 @@ import { useCart } from "@/context/CartContext";
 import { ChevronLeft, CreditCard, Truck, RefreshCw } from "lucide-react";
 
 export default function CheckoutPage() {
-  const { items, subtotal, itemCount } = useCart();
+  const { items, subtotal, itemCount, clearCart } = useCart();
   const [formData, setFormData] = useState({
     customerName: "",
     email: "",
@@ -46,9 +46,6 @@ export default function CheckoutPage() {
     try {
       const orderItems = items.map((item) => ({
         product: item._id,
-        name: item.name,
-        image: item.image,
-        price: item.price,
         quantity: item.quantity,
       }));
 
@@ -61,7 +58,6 @@ export default function CheckoutPage() {
           phone: formData.phone.trim(),
           address: formData.address.trim(),
           items: orderItems,
-          totalAmount: subtotal,
         }),
       });
 
@@ -74,6 +70,7 @@ export default function CheckoutPage() {
       }
 
       setOrderPlaced(data.order);
+      clearCart();
       setIsLoading(false);
     } catch (err) {
       setServerError("Something went wrong. Please try again.");
